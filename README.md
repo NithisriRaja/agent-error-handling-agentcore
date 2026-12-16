@@ -18,8 +18,8 @@ The faults are injected; the model's other replies are real. It is one run per f
 that recovery works, not how often. The [offline report](docs/fault-report-offline.md) uses a fixed
 script in place of the model and gives the same result every time.
 
-**Not done yet:** the agent has not been deployed to AWS. It runs locally on the AgentCore SDK, and
-the Bedrock Knowledge Base code is tested against simulated AWS responses only.
+**Scope:** this project runs locally only, on the AgentCore SDK. It is not deployed to AWS. The Bedrock
+Knowledge Base code is tested against simulated AWS responses; local runs search the files in `knowledge/`.
 
 ## Run it
 
@@ -68,10 +68,10 @@ flowchart LR
 AgentCore offers two ways to run an agent:
 
 - **Managed harness:** you configure the model, prompt and tools, and AWS runs the loop.
-- **Code-based:** you write the loop, and AWS hosts it. This project uses this one, because the
-  step limit and recovery live in the loop.
+- **Code-based:** you write the loop, and AWS can host it. This project takes this approach, because
+  the step limit and recovery live in the loop, but runs it locally.
 
-Run it locally with the same endpoints AgentCore uses:
+Run it with the same endpoints AgentCore uses:
 
 ```powershell
 $env:PORT = "8090"   # only if 8080 is already in use
@@ -84,18 +84,6 @@ In a second terminal:
 $body = '{"prompt": "Can I still return my headphones from ORD-1001?", "customer_id": "C001"}'
 Invoke-RestMethod http://localhost:8090/invocations -Method Post -ContentType application/json -Body $body
 ```
-
-### Deploying to AWS
-
-These steps follow the AWS guide and have not been run for this project. They need an AWS account
-and create resources that cost money.
-
-1. Install the [AgentCore CLI](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-get-started-cli.html) and create a project.
-2. Run `agentcore add runtime` for Python over HTTP. Copy `main.py`, `agent/` and `knowledge/` into the
-   folder it creates, and list the packages from `requirements.txt` in its `pyproject.toml`.
-3. Supply the Domo key through a managed secret. Do not package `.env`.
-4. To use a Bedrock Knowledge Base, set `KNOWLEDGE_BASE_ID` and allow the runtime to call `bedrock:Retrieve`.
-5. Run `agentcore build`, then `agentcore deploy`.
 
 ## Limits
 
