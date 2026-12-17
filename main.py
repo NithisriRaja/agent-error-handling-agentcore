@@ -11,7 +11,7 @@ from bedrock_agentcore import BedrockAgentCoreApp
 from dotenv import load_dotenv
 
 from agent.graph import build_agent
-from agent.knowledge import knowledge_base_from_env
+from agent.knowledge import LocalKnowledgeBase
 from agent.llm import llm_from_env
 from agent.tools import Tools
 
@@ -21,7 +21,7 @@ app = BedrockAgentCoreApp()
 @lru_cache(maxsize=1)
 def agent():
     load_dotenv()
-    return build_agent(llm_from_env(), Tools(knowledge_base_from_env()))
+    return build_agent(llm_from_env(), Tools(LocalKnowledgeBase()))
 
 
 @app.entrypoint

@@ -18,8 +18,8 @@ The faults are injected; the model's other replies are real. It is one run per f
 that recovery works, not how often. The [offline report](docs/fault-report-offline.md) uses a fixed
 script in place of the model and gives the same result every time.
 
-**Scope:** this project runs locally only, on the AgentCore SDK. It is not deployed to AWS. The Bedrock
-Knowledge Base code is tested against simulated AWS responses; local runs search the files in `knowledge/`.
+**Scope:** this project runs locally only, on the AgentCore SDK. It makes no AWS calls: the model is
+Domo AI, and policy search uses the files in `knowledge/`.
 
 ## Run it
 
@@ -59,7 +59,7 @@ flowchart LR
 | Step limit | [graph.py](agent/graph.py) | Every model call and tool attempt is one step, retries included. Checked before each step |
 | Detecting infinite loops | [graph.py](agent/graph.py) | A call that already has a result is blocked. This also catches A-B-A-B loops. The step limit catches loops that keep changing |
 | Self-correction prompts | [graph.py](agent/graph.py) | The model is told exactly what was wrong and tries again, up to 3 mistakes of one kind |
-| Knowledge base integration | [knowledge.py](agent/knowledge.py) | Bedrock Knowledge Base, with a local policy copy as backup |
+| Knowledge base integration | [knowledge.py](agent/knowledge.py) | Searches the policy files in `knowledge/`. When a knowledge base is down, a backup copy answers instead |
 | Managed agents | [main.py](main.py) | The agent wrapped for Bedrock AgentCore Runtime |
 | Fault injection | [faults.py](agent/faults.py) | Breaks the model, tools or knowledge base from outside, so the agent code is unchanged |
 

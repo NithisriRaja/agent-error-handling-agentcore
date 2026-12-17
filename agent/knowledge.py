@@ -1,6 +1,5 @@
-"""Policy search: a Bedrock Knowledge Base, with a local copy as the backup."""
+"""Policy search over the local policy files, with a backup wrapper for outages."""
 
-import os
 import re
 from pathlib import Path
 from typing import Protocol
@@ -14,32 +13,6 @@ class KnowledgeBaseError(Exception):
 
 class KnowledgeBase(Protocol):
     def search(self, query: str) -> dict: ...
-
-
-class BedrockKnowledgeBase:
-    """Amazon Bedrock Knowledge Bases, Retrieve API."""
-
-    def __init__(self, knowledge_base_id: str, client=None):
-        self.knowledge_base_id = knowledge_base_id
-        if client is None:
-            import boto3
-
-            client = boto3.client("bedrock-agent-runtime")
-        self.client = client
-
-    def search(self, query: str) -> dict:
-        from botocore.exceptions import BotoCoreError, ClientError
-
-        try:
-            response = self.client.retrieve(
-                knowledgeBaseId=self.knowledge_base_id, retrievalQuery={"text": query}
-            )
-        except (BotoCoreError, ClientError) as e:
-            raise KnowledgeBaseError(f"Bedrock Knowledge Base failed ({type(e).__name__})") from e
-        texts = [r["content"]["text"] for r in response["retrievalResults"] if r["content"].get("text")]
-        if not texts:
-            return {"text": "No policy found.", "source": "bedrock"}
-        return {"text": "\n\n".join(texts[:3]), "source": "bedrock"}
 
 
 class LocalKnowledgeBase:
@@ -78,8 +51,3 @@ class WithBackup:
         except KnowledgeBaseError:
             return self.backup.search(query)
 
-
-def knowledge_base_from_env() -> KnowledgeBase:
-    local = LocalKnowledgeBase()
-    knowledge_base_id = os.getenv("KNOWLEDGE_BASE_ID")
-    return WithBackup(BedrockKnowledgeBase(knowledge_base_id), local) if knowledge_base_id else local

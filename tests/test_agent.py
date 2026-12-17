@@ -1,14 +1,12 @@
 import json
 
-import boto3
 import httpx
 import pytest
-from botocore.stub import Stubber
 
 import fault_report
-from agent.faults import FOREVER, FaultyLLM, FaultyTools
+from agent.faults import FOREVER, DownKnowledgeBase, FaultyLLM, FaultyTools
 from agent.graph import MAX_STEPS, BadAction, build_agent, parse_action
-from agent.knowledge import BedrockKnowledgeBase, LocalKnowledgeBase, WithBackup
+from agent.knowledge import LocalKnowledgeBase, WithBackup
 from agent.llm import DomoLLM, LLMError, ScriptedLLM, llm_from_env
 from agent.tools import ToolInputError, Tools
 
@@ -134,33 +132,8 @@ def test_other_customers_orders_are_hidden():
         Tools(LocalKnowledgeBase()).get_order("ORD-2001", "C001")
 
 
-def bedrock(stub):
-    client = boto3.client(
-        "bedrock-agent-runtime",
-        region_name="us-east-1",
-        aws_access_key_id="test",
-        aws_secret_access_key="test",
-    )
-    stubber = Stubber(client)
-    stub(stubber)
-    stubber.activate()
-    return BedrockKnowledgeBase("KB12345678", client)
-
-
-def test_bedrock_knowledge_base_request_and_result():
-    kb = bedrock(
-        lambda s: s.add_response(
-            "retrieve",
-            {"retrievalResults": [{"content": {"text": "30 days"}, "score": 0.9}]},
-            {"knowledgeBaseId": "KB12345678", "retrievalQuery": {"text": "returns"}},
-        )
-    )
-    assert kb.search("returns") == {"text": "30 days", "source": "bedrock"}
-
-
-def test_bedrock_outage_uses_the_local_copy():
-    kb = bedrock(lambda s: s.add_client_error("retrieve", "ThrottlingException"))
-    result = WithBackup(kb, LocalKnowledgeBase()).search("return headphones")
+def test_knowledge_base_outage_uses_the_local_copy():
+    result = WithBackup(DownKnowledgeBase(), LocalKnowledgeBase()).search("return headphones")
     assert result["source"] == "local copy"
     assert "30 days" in result["text"]
 
