@@ -1,5 +1,6 @@
 langgraph>=1.2,<2
 bedrock-agentcore>=1.30,<2
+boto3>=1.40,<2
 httpx>=0.28,<1
 python-dotenv>=1,<2
 pytest>=8
